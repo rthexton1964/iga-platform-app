@@ -1,0 +1,21 @@
+# Reduce Heroku slug size and deployment time
+*.md
+*.txt
+.git
+.gitignore
+README*
+docs/
+tests/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+.venv
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db

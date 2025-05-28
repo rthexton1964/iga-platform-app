@@ -26,10 +26,6 @@ app.add_middleware(
     expose_headers=["*"],
 )
 
-# Mount static files
-if os.path.exists("static"):
-    app.mount("/static", StaticFiles(directory="static"), name="static")
-
 # Include AI Analytics router
 app.include_router(ai_analytics_api.router)
 
@@ -251,44 +247,37 @@ def update_certification_item(
     db.refresh(db_item)
     return db_item
 
-# Serve React App
-@app.get("/")
-async def serve_react_app():
-    """Serve the React app's index.html"""
-    if os.path.exists("index.html"):
-        return FileResponse("index.html")
-    return {"message": "IGA Platform API is running"}
-
-@app.get("/{full_path:path}")
-async def serve_react_app_routes(full_path: str):
-    """Serve React app for client-side routing (catch-all for non-API routes)"""
-    # Don't intercept API routes
-    if full_path.startswith("api/") or full_path.startswith("docs") or full_path.startswith("openapi.json"):
-        raise HTTPException(status_code=404, detail="Not found")
-    
-    # Serve static files if they exist
-    if os.path.exists(full_path):
-        return FileResponse(full_path)
-    
-    # For all other routes, serve the React app
-    if os.path.exists("index.html"):
-        return FileResponse("index.html")
-    
-    raise HTTPException(status_code=404, detail="Not found")
-
 # Initialize database with test data on startup
 @app.on_event("startup")
 async def startup_db_client():
-    try:
-        print("\n\n==== STARTUP EVENT TRIGGERED ====\n\n")
-        from initial_data import init_db
-        print("Initializing database with test data...")
-        init_db()
-        print("Database initialization complete!")
-    except Exception as e:
-        print(f"\n\nERROR DURING STARTUP: {e}\n\n")
-        import traceback
-        traceback.print_exc()
+    db = next(get_db())
+    
+    # Create admin user if it doesn't exist
+    existing_admin = db.query(models.User).filter(models.User.username == "admin").first()
+    if not existing_admin:
+        admin_user = models.User(
+            username="admin",
+            email="admin@example.com",
+            hashed_password=auth.get_password_hash("password"),
+            is_active=True
+        )
+        db.add(admin_user)
+        db.commit()
+
+# Serve static files (frontend build)
+if os.path.exists("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+    
+    @app.get("/")
+    async def serve_frontend():
+        return FileResponse("static/index.html")
+    
+    @app.get("/{path:path}")
+    async def serve_frontend_routes(path: str):
+        # Serve index.html for all frontend routes (SPA routing)
+        if not path.startswith("api") and not path.startswith("docs") and not path.startswith("static"):
+            return FileResponse("static/index.html")
+        raise HTTPException(status_code=404, detail="Not found")
 
 if __name__ == "__main__":
     import uvicorn
