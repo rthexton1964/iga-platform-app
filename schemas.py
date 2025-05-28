@@ -20,7 +20,7 @@ class User(UserBase):
     updated_at: Optional[datetime]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class RoleBase(BaseModel):
     name: str
@@ -36,7 +36,7 @@ class Role(RoleBase):
     updated_at: Optional[datetime]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class EntitlementBase(BaseModel):
     name: str
@@ -54,7 +54,7 @@ class Entitlement(EntitlementBase):
     updated_at: Optional[datetime]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class AccessRequestBase(BaseModel):
     role_id: int
@@ -77,7 +77,7 @@ class AccessRequest(AccessRequestBase):
     updated_at: Optional[datetime]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class CertificationItemBase(BaseModel):
     role_id: int
@@ -98,7 +98,7 @@ class CertificationItem(CertificationItemBase):
     updated_at: Optional[datetime]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
 
 class CertificationBase(BaseModel):
     user_id: int
@@ -117,4 +117,4 @@ class Certification(CertificationBase):
     items: List[CertificationItem]
 
     class Config:
-        from_attributes = True
+        orm_mode = True
