@@ -1,6 +1,5 @@
 # Reduce Heroku slug size and deployment time
 *.md
-*.txt
 .git
 .gitignore
 README*
