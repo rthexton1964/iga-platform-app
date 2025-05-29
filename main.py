@@ -274,19 +274,44 @@ async def startup_db_client():
         print(f"Error initializing database: {e}")
         db.commit()
 
+# Health check endpoint for debugging
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "ok",
+        "timestamp": datetime.utcnow().isoformat(),
+        "version": "1.0.0",
+        "environment": os.environ.get("ENV", "development"),
+        "database": "connected" if engine.connect() else "disconnected"
+    }
+
+# Debug endpoint to check static files
+@app.get("/debug")
+async def debug_page():
+    if os.path.exists("static/debug.html"):
+        return FileResponse("static/debug.html")
+    return {"error": "Debug page not found"}
+
 # Serve static files (frontend build)
 if os.path.exists("static"):
+    # Mount static files directory
     app.mount("/static", StaticFiles(directory="static"), name="static")
     
+    # Root path serves index.html
     @app.get("/")
     async def serve_frontend():
+        print("Serving index.html from root path")
         return FileResponse("static/index.html")
     
+    # All other paths that aren't API or docs serve index.html for SPA routing
     @app.get("/{path:path}")
     async def serve_frontend_routes(path: str):
+        print(f"Requested path: {path}")
         # Serve index.html for all frontend routes (SPA routing)
         if not path.startswith("api") and not path.startswith("docs") and not path.startswith("static"):
+            print(f"Serving index.html for SPA route: {path}")
             return FileResponse("static/index.html")
+        print(f"Path not handled: {path}")
         raise HTTPException(status_code=404, detail="Not found")
 
 if __name__ == "__main__":
