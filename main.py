@@ -329,8 +329,11 @@ async def debug_files():
 
 # Serve static files (frontend build)
 if os.path.exists("static"):
-    # Mount the root static files first (this will handle favicon, manifest, etc.)
-    app.mount("/", StaticFiles(directory="static", html=True), name="root_static")
+    # Mount static files directory for JS, CSS, and other assets
+    app.mount("/static", StaticFiles(directory="static/static"), name="static_assets")
+    
+    # Mount root static files (favicon, manifest, etc.)
+    app.mount("/", StaticFiles(directory="static", html=True), name="static")
     
     # Special route for index.html to ensure it's always served correctly
     @app.get("/")
@@ -338,20 +341,12 @@ if os.path.exists("static"):
         print("Serving index.html from root path")
         return FileResponse("static/index.html")
     
-    # Special route for JS and CSS files
-    @app.get("/static/{folder}/{file}")
-    async def serve_static_assets(folder: str, file: str):
-        print(f"Serving static asset: /static/{folder}/{file}")
-        if os.path.exists(f"static/static/{folder}/{file}"):
-            return FileResponse(f"static/static/{folder}/{file}")
-        raise HTTPException(status_code=404, detail="Asset not found")
-    
     # All other paths that aren't API or docs serve index.html for SPA routing
     @app.get("/{path:path}")
     async def serve_frontend_routes(path: str):
         print(f"Requested path: {path}")
         # Skip API and docs routes
-        if path.startswith("api") or path.startswith("docs") or path.startswith("static") or path.startswith("debug"):
+        if path.startswith("api") or path.startswith("docs"):
             print(f"Path not handled by SPA router: {path}")
             raise HTTPException(status_code=404, detail="Not found")
             

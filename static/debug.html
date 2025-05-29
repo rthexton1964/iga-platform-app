@@ -27,58 +27,99 @@
             border-radius: 4px;
             overflow: auto;
         }
-        .success {
-            color: green;
-        }
-        .error {
-            color: red;
-        }
     </style>
 </head>
 <body>
-    <div class="debug-card">
-        <h1>IGA Platform Debug Page</h1>
-        <p>This page helps diagnose issues with the IGA Platform.</p>
-    </div>
-
-    <div class="debug-card">
-        <h2>Static File Serving Test</h2>
-        <div id="static-test-result"></div>
-    </div>
-
-    <div class="debug-card">
+    <h1>IGA Platform Advanced Diagnostics</h1>
+    
+    <div class="section">
         <h2>API Connection Test</h2>
-        <div id="api-test-result"></div>
+        <button onclick="testAPI()">Test API Connection</button>
+        <div id="apiResult"></div>
     </div>
 
-    <div class="debug-card">
-        <h2>Environment Information</h2>
-        <div id="env-info"></div>
+    <div class="section">
+        <h2>Static File Tests</h2>
+        <button onclick="testAllStaticFiles()">Test All Static Files</button>
+        <div id="staticResult"></div>
+        <table id="staticFilesTable">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Status</th>
+                    <th>Path Tested</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Results will be added here -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Browser Information</h2>
+        <div id="browserInfo"></div>
+    </div>
+
+    <div class="section">
+        <h2>Login Test</h2>
+        <button onclick="testLogin()">Test Login API</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <div class="section">
+        <h2>Navigation Links</h2>
+        <p>Test different routes:</p>
+        <a href="/" target="_blank">Home Page</a> | 
+        <a href="/login" target="_blank">Login Page</a> | 
+        <a href="/dashboard" target="_blank">Dashboard</a> | 
+        <a href="/users" target="_blank">Users</a>
     </div>
 
     <script>
-        // Display environment info
-        const envInfo = document.getElementById('env-info');
-        envInfo.innerHTML = `
-            <p><strong>Hostname:</strong> ${window.location.hostname}</p>
-            <p><strong>Protocol:</strong> ${window.location.protocol}</p>
-            <p><strong>Path:</strong> ${window.location.pathname}</p>
-            <p><strong>Is Production:</strong> ${window.location.hostname.includes('herokuapp.com')}</p>
-        `;
-
-        // Test static file serving
-        const staticTest = document.getElementById('static-test-result');
-        staticTest.innerHTML = '<p>Static file serving is working correctly if you can see this page.</p>';
-        staticTest.innerHTML += '<p class="success">✅ Static HTML files are being served correctly.</p>';
+        // Display browser information
+        function showBrowserInfo() {
+            const info = document.getElementById('browserInfo');
+            info.innerHTML = `
+                <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+                <p><strong>Current URL:</strong> ${window.location.href}</p>
+                <p><strong>Protocol:</strong> ${window.location.protocol}</p>
+                <p><strong>Hostname:</strong> ${window.location.hostname}</p>
+                <p><strong>Origin:</strong> ${window.location.origin}</p>
+            `;
+        }
 
         // Test API connection
-        const apiTest = document.getElementById('api-test-result');
-        apiTest.innerHTML = '<p>Testing API connection...</p>';
-        
-        // Determine API URL based on environment
-        const isProduction = window.location.hostname.includes('herokuapp.com');
-        const baseURL = isProduction ? '' : 'http://localhost:8000';
-        
+        async function testAPI() {
+            const apiResult = document.getElementById('apiResult');
+            apiResult.innerHTML = '<p>Testing API connection...</p>';
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                apiResult.innerHTML = `<p class="success">API Connection Successful!</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (error) {
+                apiResult.innerHTML = `<p class="error">API Connection Failed: ${error.message}</p>`;
+            }
+        }
+
+        // Test login API
+        async function testLogin() {
+            const loginResult = document.getElementById('loginResult');
+            loginResult.innerHTML = '<p>Testing login API...</p>';
+            try {
+                const formData = new URLSearchParams();
+                formData.append('username', 'admin');
+                formData.append('password', 'password');
+                
+                const response = await fetch('/token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
         // Test API health endpoint
         fetch(`${baseURL}/health`)
             .then(response => {
