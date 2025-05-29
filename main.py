@@ -250,18 +250,28 @@ def update_certification_item(
 # Initialize database with test data on startup
 @app.on_event("startup")
 async def startup_db_client():
-    db = next(get_db())
+    # Create database tables
+    models.Base.metadata.create_all(bind=engine)
     
-    # Create admin user if it doesn't exist
-    existing_admin = db.query(models.User).filter(models.User.username == "admin").first()
-    if not existing_admin:
-        admin_user = models.User(
-            username="admin",
-            email="admin@example.com",
-            hashed_password=auth.get_password_hash("password"),
-            is_active=True
-        )
-        db.add(admin_user)
+    # Initialize database with test data
+    try:
+        from initial_data import init_db, create_synthetic_risk_data
+        print("Initializing database with test data...")
+        init_db()
+        create_synthetic_risk_data()
+        print("Database initialization complete!")
+        
+        # Verify admin user exists
+        from database import SessionLocal
+        db = SessionLocal()
+        admin_user = db.query(models.User).filter(models.User.username == "admin").first()
+        if admin_user:
+            print(f"Admin user exists: {admin_user.username}")
+        else:
+            print("WARNING: Admin user does not exist!")
+        db.close()
+    except Exception as e:
+        print(f"Error initializing database: {e}")
         db.commit()
 
 # Serve static files (frontend build)
