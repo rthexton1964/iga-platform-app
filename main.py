@@ -329,29 +329,35 @@ async def debug_files():
 
 # Serve static files (frontend build)
 if os.path.exists("static"):
-    # Mount the nested static directory to serve JS and CSS files
-    if os.path.exists("static/static"):
-        app.mount("/static", StaticFiles(directory="static/static"), name="static_assets")
+    # Mount the root static files first (this will handle favicon, manifest, etc.)
+    app.mount("/", StaticFiles(directory="static", html=True), name="root_static")
     
-    # Mount the root static directory for other files
-    app.mount("/assets", StaticFiles(directory="static"), name="static")
-    
-    # Root path serves index.html
+    # Special route for index.html to ensure it's always served correctly
     @app.get("/")
     async def serve_frontend():
         print("Serving index.html from root path")
         return FileResponse("static/index.html")
     
+    # Special route for JS and CSS files
+    @app.get("/static/{folder}/{file}")
+    async def serve_static_assets(folder: str, file: str):
+        print(f"Serving static asset: /static/{folder}/{file}")
+        if os.path.exists(f"static/static/{folder}/{file}"):
+            return FileResponse(f"static/static/{folder}/{file}")
+        raise HTTPException(status_code=404, detail="Asset not found")
+    
     # All other paths that aren't API or docs serve index.html for SPA routing
     @app.get("/{path:path}")
     async def serve_frontend_routes(path: str):
         print(f"Requested path: {path}")
-        # Serve index.html for all frontend routes (SPA routing)
-        if not path.startswith("api") and not path.startswith("docs") and not path.startswith("static") and not path.startswith("assets"):
-            print(f"Serving index.html for SPA route: {path}")
-            return FileResponse("static/index.html")
-        print(f"Path not handled: {path}")
-        raise HTTPException(status_code=404, detail="Not found")
+        # Skip API and docs routes
+        if path.startswith("api") or path.startswith("docs") or path.startswith("static") or path.startswith("debug"):
+            print(f"Path not handled by SPA router: {path}")
+            raise HTTPException(status_code=404, detail="Not found")
+            
+        # For all other routes, serve the index.html for SPA routing
+        print(f"Serving index.html for SPA route: {path}")
+        return FileResponse("static/index.html")
 
 if __name__ == "__main__":
     import uvicorn
