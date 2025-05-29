@@ -294,8 +294,12 @@ async def debug_page():
 
 # Serve static files (frontend build)
 if os.path.exists("static"):
-    # Mount static files directory
-    app.mount("/static", StaticFiles(directory="static"), name="static")
+    # Mount the nested static directory to serve JS and CSS files
+    if os.path.exists("static/static"):
+        app.mount("/static", StaticFiles(directory="static/static"), name="static_assets")
+    
+    # Mount the root static directory for other files
+    app.mount("/assets", StaticFiles(directory="static"), name="static")
     
     # Root path serves index.html
     @app.get("/")
@@ -308,7 +312,7 @@ if os.path.exists("static"):
     async def serve_frontend_routes(path: str):
         print(f"Requested path: {path}")
         # Serve index.html for all frontend routes (SPA routing)
-        if not path.startswith("api") and not path.startswith("docs") and not path.startswith("static"):
+        if not path.startswith("api") and not path.startswith("docs") and not path.startswith("static") and not path.startswith("assets"):
             print(f"Serving index.html for SPA route: {path}")
             return FileResponse("static/index.html")
         print(f"Path not handled: {path}")
