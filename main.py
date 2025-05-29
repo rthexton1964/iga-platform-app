@@ -292,6 +292,41 @@ async def debug_page():
         return FileResponse("static/debug.html")
     return {"error": "Debug page not found"}
 
+@app.get("/debug/files")
+async def debug_files():
+    """Debug endpoint to show the directory structure"""
+    result = {}
+    
+    # Check root static directory
+    if os.path.exists("static"):
+        result["static_exists"] = True
+        result["static_files"] = os.listdir("static")
+    else:
+        result["static_exists"] = False
+    
+    # Check nested static directory
+    if os.path.exists("static/static"):
+        result["static_static_exists"] = True
+        result["static_static_files"] = os.listdir("static/static")
+    else:
+        result["static_static_exists"] = False
+    
+    # Check JS directory
+    if os.path.exists("static/static/js"):
+        result["js_exists"] = True
+        result["js_files"] = os.listdir("static/static/js")
+    else:
+        result["js_exists"] = False
+    
+    # Check CSS directory
+    if os.path.exists("static/static/css"):
+        result["css_exists"] = True
+        result["css_files"] = os.listdir("static/static/css")
+    else:
+        result["css_exists"] = False
+        
+    return result
+
 # Serve static files (frontend build)
 if os.path.exists("static"):
     # Mount the nested static directory to serve JS and CSS files
